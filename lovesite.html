@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>For You</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body {
+    margin:0;
+    font-family:'Segoe UI';
+    background:#0b0b14;
+    color:white;
+    overflow:hidden;
+}
+
+/* PARTICLES */
+#particles {
+    position:fixed;
+    width:100%;
+    height:100%;
+    z-index:-1;
+}
+
+/* TEXT */
+#text {
+    font-size:24px;
+    min-height:90px;
+    margin-bottom:20px;
+    text-shadow:0 0 10px rgba(255,77,109,0.6);
+}
+
+/* LAYOUT */
+#app {
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+    text-align:center;
+}
+
+#box {
+    max-width:450px;
+    width:100%;
+}
+
+/* BUTTON */
+button {
+    padding:12px 20px;
+    margin:6px;
+    border:none;
+    border-radius:10px;
+    background:linear-gradient(45deg,#ff4d6d,#ff758f);
+    color:white;
+    cursor:pointer;
+}
+
+/* MUSIC BTN */
+#musicBtn {
+    position:fixed;
+    top:10px;
+    right:10px;
+}
+
+/* PROGRESS */
+#progressContainer {
+    width:100%;
+    height:8px;
+    background:#333;
+    border-radius:10px;
+    margin:15px 0;
+    overflow:hidden;
+}
+#progressBar {
+    height:100%;
+    width:0%;
+    background:#ff4d6d;
+    box-shadow:0 0 10px #ff4d6d;
+    transition:0.3s;
+}
+
+/* HEARTS */
+.heart {
+    position:absolute;
+    animation:float 4s linear infinite;
+}
+@keyframes float {
+    from {transform:translateY(0); opacity:1;}
+    to {transform:translateY(-800px); opacity:0;}
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="particles"></canvas>
+
+<div id="app">
+<div id="box">
+<div id="text">Click to start</div>
+<button onclick="start()">Start</button>
+</div>
+</div>
+
+<button id="musicBtn" onclick="toggleMusic()">Music</button>
+
+<audio id="music" src="https://www.bensound.com/bensound-music/bensound-romantic.mp3" loop></audio>
+
+<script>
+
+/* PARTICLES (FASTER) */
+let canvas=document.getElementById("particles");
+let ctx=canvas.getContext("2d");
+
+canvas.width=window.innerWidth;
+canvas.height=window.innerHeight;
+
+let dots=[];
+for(let i=0;i<40;i++){
+dots.push({
+x:Math.random()*canvas.width,
+y:Math.random()*canvas.height,
+r:Math.random()*2
+});
+}
+
+function draw(){
+ctx.clearRect(0,0,canvas.width,canvas.height);
+ctx.fillStyle="white";
+
+dots.forEach(d=>{
+ctx.beginPath();
+ctx.arc(d.x,d.y,d.r,0,Math.PI*2);
+ctx.fill();
+
+d.y-=0.5; // faster speed
+
+if(d.y<0){
+d.y=canvas.height;
+d.x=Math.random()*canvas.width;
+}
+});
+
+requestAnimationFrame(draw);
+}
+draw();
+
+/* TYPE (SLOW) */
+function type(text,cb){
+let el=document.getElementById("text");
+el.innerHTML="";
+let i=0;
+
+let inter=setInterval(()=>{
+el.innerHTML+=text[i];
+i++;
+if(i>=text.length){
+clearInterval(inter);
+if(cb) setTimeout(cb,1200);
+}
+},45);
+}
+
+/* FLOW */
+let lines=[
+"I made this for a reason.",
+"Not something big.",
+"Just something real.",
+"Stay till the end."
+];
+
+let idx=0;
+
+function start(){
+document.querySelector("button").style.display="none";
+document.getElementById("music").play();
+next();
+}
+
+function next(){
+if(idx<lines.length){
+type(lines[idx],()=>{
+idx++;
+next();
+});
+}else{
+game1();
+}
+}
+
+/* GAME 1 */
+function game1(){
+document.getElementById("box").innerHTML=`
+<div id="text">Pick the right one</div>
+<button onclick="wrong()">Click this</button>
+<button onclick="wrong()">Not this</button>
+<button onclick="correct()">This one</button>
+`;
+}
+
+function wrong(){
+let arr=["Nope","Try again","Almost","Still not"];
+document.getElementById("text").innerText=arr[Math.floor(Math.random()*arr.length)];
+}
+
+function correct(){
+game2();
+}
+
+/* GAME 2 FIXED */
+function game2(){
+let box=document.getElementById("box");
+
+box.innerHTML=`
+<div id="text">Catch it</div>
+<div id="progressContainer"><div id="progressBar"></div></div>
+`;
+
+let btn=document.createElement("button");
+btn.innerText="Tap me";
+
+let count=0;
+let max=5;
+let finished=false;
+
+btn.onclick=()=>{
+if(finished) return;
+
+count++;
+
+// move
+btn.style.position="absolute";
+btn.style.left=Math.random()*80+"%";
+btn.style.top=Math.random()*80+"%";
+
+// progress
+document.getElementById("progressBar").style.width=(count/max*100)+"%";
+
+// feedback
+if(count==2) document.getElementById("text").innerText="You're getting close...";
+if(count==4) document.getElementById("text").innerText="Almost there...";
+
+// finish
+if(count>=max){
+finished=true;
+btn.remove(); // 🔥 remove button
+setTimeout(final,500);
+}
+};
+
+box.appendChild(btn);
+}
+
+/* FINAL */
+function final(){
+let lines=[
+"If you made it this far...",
+"It actually means something to me.",
+"I'm not perfect with words.",
+"But what I feel is real.",
+"You matter to me.",
+"I love you."
+];
+
+let i=0;
+
+function show(){
+if(i<lines.length){
+type(lines[i],()=>{
+i++;
+show();
+});
+}else{
+ending();
+}
+}
+show();
+}
+
+/* ENDING */
+function ending(){
+document.getElementById("text").innerHTML="I love you.";
+
+for(let i=0;i<60;i++){
+let h=document.createElement("div");
+h.innerHTML="❤️";
+h.className="heart";
+
+h.style.left=Math.random()*100+"%";
+h.style.top="100%";
+
+document.body.appendChild(h);
+setTimeout(()=>h.remove(),4000);
+}
+}
+
+/* MUSIC */
+function toggleMusic(){
+let m=document.getElementById("music");
+m.paused ? m.play() : m.pause();
+}
+
+</script>
+
+</body>
+</html>
